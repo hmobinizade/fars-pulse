@@ -1,0 +1,387 @@
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+from urllib.parse import quote, unquote, urlparse
+
+from bs4 import BeautifulSoup
+
+from .client import ORIGIN, abs_url
+from .dates import to_tehran_iso
+from .models import Article, ArticleSummary, TrendingTopic
+
+ARTICLE_PATH = re.compile(
+    r"^/(?P<user>[A-Za-z0-9_]+)/(?P<id>\d{10,})(?:/(?P<slug>[^?#]*))?$"
+)
+HYDRATION_RE = re.compile(
+    r'window\.__hydrationDataString\s*=\s*("(?:\\.|[^"\\])*")',
+    re.S,
+)
+
+
+def is_spa_shell(html: str) -> bool:
+    if "window.__hydrationDataString" in html:
+        return False
+    return 'id="app"' in html and "NewsArticle" not in html and len(html) < 20_000
+
+
+def load_hydration(html: str) -> dict[str, Any] | None:
+    match = HYDRATION_RE.search(html)
+    if not match:
+        return None
+    try:
+        return json.loads(json.loads(match.group(1)))
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return None
+
+
+def _api_cache(hydration: dict[str, Any], key_prefix: str) -> Any:
+    cache = hydration.get("apiCache") or {}
+    for key, value in cache.items():
+        if key == key_prefix or key.startswith(key_prefix):
+            if isinstance(value, list) and value:
+                return value[0]
+            return value
+    return None
+
+
+def image_from_sid(sid: str | None) -> str | None:
+    if not sid:
+        return None
+    return f"https://c.next-portal.com/guest/{sid}?centerCrop=true"
+
+
+def missing_of(item: ArticleSummary | Article) -> list[str]:
+    fields = ["title", "published_at", "category", "author", "image_url", "summary"]
+    if isinstance(item, Article):
+        fields.append("body")
+    missing = []
+    for name in fields:
+        value = getattr(item, name)
+        if value is None or value == "" or value == []:
+            missing.append(name)
+    item.missing_fields = missing
+    return missing
+
+
+def parse_article_url(url: str) -> tuple[str | None, str | None]:
+    parsed = urlparse(url)
+    match = ARTICLE_PATH.match(parsed.path or "")
+    if not match:
+        return None, None
+    return match.group("user"), match.group("id")
+
+
+def canonical_article_url(username: str, post_id: str, slug: str | None = None) -> str:
+    path = f"/{username}/{post_id}"
+    if slug:
+        path += "/" + quote(unquote(slug), safe="%-")
+    return ORIGIN + path
+
+
+def parse_json_ld_article(html: str) -> dict[str, Any] | None:
+    soup = BeautifulSoup(html, "lxml")
+    for tag in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        text = tag.string or tag.get_text() or ""
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and data.get("@type") == "NewsArticle":
+            return data
+    return None
+
+
+def meta_content(soup: BeautifulSoup, *keys: str) -> str | None:
+    for key in keys:
+        tag = soup.find("meta", attrs={"property": key}) or soup.find(
+            "meta", attrs={"name": key}
+        )
+        if tag and tag.get("content"):
+            return str(tag["content"]).strip() or None
+    return None
+
+
+def users_by_id(block: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for user in block.get("usersSummary") or []:
+        if isinstance(user, dict) and user.get("userID"):
+            out[str(user["userID"])] = user
+    return out
+
+
+def _clean(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def summary_from_post(
+    post: dict[str, Any],
+    users: dict[str, dict[str, Any]],
+) -> ArticleSummary | None:
+    post_id = str(post.get("postID") or post.get("ID") or "")
+    if not post_id or post_id == "0":
+        return None
+    extra = post.get("extraData") or {}
+    if extra.get("campaign") and not extra.get("title"):
+        return None
+    title = extra.get("title") or post.get("displayingText") or post.get("title")
+    text = post.get("text") or post.get("displayingText")
+    topics = []
+    for topic in extra.get("topics") or []:
+        name = (topic or {}).get("name")
+        if name:
+            topics.append(str(name))
+    media = extra.get("media") or []
+    image = None
+    if media:
+        first = media[0] or {}
+        image = first.get("url") or image_from_sid(first.get("SID"))
+    user = users.get(str(post.get("userID") or ""))
+    username = _clean((user or {}).get("username"))
+    author = _clean((user or {}).get("displayName"))
+    url = canonical_article_url(username, post_id) if username else f"{ORIGIN}/{post_id}"
+    item = ArticleSummary(
+        title=_clean(title),
+        url=url,
+        published_at=to_tehran_iso(post.get("createdTime")),
+        category=topics[0] if topics else None,
+        author=author,
+        image_url=_clean(image),
+        summary=_clean(text),
+        language=_clean(post.get("language")),
+        topics=topics,
+    )
+    missing_of(item)
+    return item
+
+
+def articles_from_showcase(html: str) -> list[ArticleSummary]:
+    """Prefer visible homepage article links; enrich them from hydration when present."""
+    linked = articles_from_links(html)
+    hydration = load_hydration(html)
+    if not hydration:
+        return linked
+    block = _api_cache(hydration, "/showcase/block/listV2") or {}
+    users = users_by_id(block)
+    by_id: dict[str, ArticleSummary] = {}
+    for post in block.get("showcaseContents") or []:
+        if not isinstance(post, dict):
+            continue
+        summary = summary_from_post(post, users)
+        if not summary:
+            continue
+        _, post_id = parse_article_url(summary.url)
+        if post_id:
+            by_id[post_id] = summary
+    if not linked:
+        return list(by_id.values())
+    merged: list[ArticleSummary] = []
+    seen: set[str] = set()
+    for item in linked:
+        _, post_id = parse_article_url(item.url)
+        extra = by_id.get(post_id or "")
+        if extra:
+            item = extra.model_copy(
+                update={
+                    "url": item.url,
+                    "title": extra.title or item.title,
+                    "author": extra.author or item.author,
+                }
+            )
+            missing_of(item)
+        if item.url in seen:
+            continue
+        seen.add(item.url)
+        merged.append(item)
+    return merged
+
+
+def articles_from_links(html: str) -> list[ArticleSummary]:
+    soup = BeautifulSoup(html, "lxml")
+    items: list[ArticleSummary] = []
+    seen: set[str] = set()
+    for anchor in soup.find_all("a", href=True):
+        href = abs_url(anchor["href"])
+        user, post_id = parse_article_url(href)
+        if not user or not post_id:
+            continue
+        parsed = urlparse(href)
+        match = ARTICLE_PATH.match(parsed.path or "")
+        slug = match.group("slug") if match else None
+        url = canonical_article_url(user, post_id, slug)
+        if url in seen:
+            continue
+        seen.add(url)
+        title = anchor.get_text(" ", strip=True) or None
+        item = ArticleSummary(title=title, url=url, author=user)
+        missing_of(item)
+        items.append(item)
+    return items
+
+
+def trends_from_html(html: str) -> list[TrendingTopic]:
+    hydration = load_hydration(html)
+    topics: list[TrendingTopic] = []
+    if hydration:
+        payload = _api_cache(hydration, "/trend/list") or {}
+        rows = payload.get("trends") if isinstance(payload, dict) else None
+        if isinstance(rows, list):
+            for row in rows:
+                if not isinstance(row, dict) or not row.get("word"):
+                    continue
+                word = str(row["word"])
+                kind = row.get("type")
+                url = None
+                if kind == "hashtag":
+                    tag = word.lstrip("#")
+                    url = f"{ORIGIN}/hashtag/{quote(tag)}"
+                topics.append(
+                    TrendingTopic(
+                        word=word,
+                        type=kind,
+                        count=row.get("count"),
+                        topic_id=row.get("topicID") or None,
+                        url=url,
+                    )
+                )
+    if topics:
+        return topics
+    soup = BeautifulSoup(html, "lxml")
+    seen: set[str] = set()
+    for anchor in soup.find_all("a", href=True):
+        href = anchor["href"]
+        text = anchor.get_text(" ", strip=True)
+        if "/hashtag/" in href and text and text not in seen:
+            seen.add(text)
+            topics.append(
+                TrendingTopic(
+                    word=text if text.startswith("#") else f"#{text}",
+                    type="hashtag",
+                    url=abs_url(href),
+                )
+            )
+        elif "/trends" in href and text and text not in seen:
+            seen.add(text)
+            topics.append(TrendingTopic(word=text, url=abs_url(href)))
+    return topics
+
+
+def parse_article_page(url: str, html: str) -> Article:
+    soup = BeautifulSoup(html, "lxml")
+    ld = parse_json_ld_article(html)
+    hydration = load_hydration(html)
+    canonical = None
+    link = soup.find("link", rel="canonical")
+    if link and link.get("href"):
+        canonical = str(link["href"])
+    title = None
+    author = None
+    published = None
+    image = None
+    summary = meta_content(soup, "og:description", "description", "twitter:description")
+    language = None
+    topics: list[str] = []
+    body_parts: list[str] = []
+
+    if ld:
+        title = ld.get("headline")
+        published = to_tehran_iso(ld.get("datePublished"))
+        auth = ld.get("author") or {}
+        if isinstance(auth, dict):
+            author = auth.get("name")
+        images = ld.get("image") or []
+        if isinstance(images, list) and images:
+            image = images[0]
+        elif isinstance(images, str):
+            image = images
+        canonical = ld.get("url") or canonical
+
+    html_lang = soup.find("html")
+    if html_lang and html_lang.get("lang"):
+        language = str(html_lang["lang"])
+    locale = meta_content(soup, "og:locale")
+    if locale:
+        language = locale
+
+    if hydration:
+        payload = _api_cache(hydration, "/post/get") or {}
+        posts = payload.get("posts") or []
+        users = {}
+        for extra_user in payload.get("usersSummary") or []:
+            if extra_user.get("userID"):
+                users[str(extra_user["userID"])] = extra_user
+        root = posts[0] if posts else None
+        if isinstance(root, dict):
+            extra = root.get("extraData") or {}
+            title = extra.get("title") or title
+            summary = root.get("text") or summary
+            language = root.get("language") or language
+            published = published or to_tehran_iso(root.get("createdTime"))
+            for topic in extra.get("topics") or []:
+                name = (topic or {}).get("name")
+                if name:
+                    topics.append(str(name))
+            media = extra.get("media") or []
+            if media and not image:
+                image = media[0].get("url") or image_from_sid(media[0].get("SID"))
+        for post in posts:
+            if not isinstance(post, dict):
+                continue
+            text = (post.get("text") or "").strip()
+            if text:
+                body_parts.append(text)
+
+    if not title:
+        title = meta_content(soup, "og:title", "twitter:title")
+        if title and title.lower().startswith("farsnews | "):
+            title = title.split("|", 1)[1].strip()
+        elif title and title.lower().startswith("fars | "):
+            title = title.split("|", 1)[1].strip()
+    if not image:
+        image = meta_content(soup, "og:image", "twitter:image")
+    if not author:
+        user, _ = parse_article_url(canonical or url)
+        author = user
+
+    article = Article(
+        title=title.strip() if isinstance(title, str) and title.strip() else None,
+        url=canonical or url,
+        canonical_url=canonical,
+        published_at=published,
+        date_published_raw=(ld or {}).get("datePublished") if ld else None,
+        category=topics[0] if topics else None,
+        author=author,
+        image_url=image,
+        summary=summary.strip() if isinstance(summary, str) and summary.strip() else None,
+        language=language,
+        topics=topics,
+        body="\n\n".join(body_parts) if body_parts else None,
+    )
+    missing_of(article)
+    return article
+
+
+def parse_sitemap_urls(xml: str) -> list[tuple[str, str | None]]:
+    soup = BeautifulSoup(xml, "lxml-xml")
+    rows: list[tuple[str, str | None]] = []
+    for url in soup.find_all("url"):
+        loc = url.find("loc")
+        lastmod = url.find("lastmod")
+        if loc and loc.get_text(strip=True):
+            rows.append(
+                (
+                    loc.get_text(strip=True),
+                    lastmod.get_text(strip=True) if lastmod else None,
+                )
+            )
+    if rows:
+        return rows
+    for loc in soup.find_all("loc"):
+        text = loc.get_text(strip=True)
+        if text:
+            rows.append((text, None))
+    return rows

@@ -1,0 +1,69 @@
+{
+  "integration_name": "farsnews_reader",
+  "site_url": "https://farsnews.ir",
+  "effect": "read",
+  "notes": [
+    "robots.txt allows public pages and disallows /_hybrid/.",
+    "SearchAction in JSON-LD is https://farsnews.ir/search?query={search_term_string}.",
+    "Homepage /showcase is server-rendered with window.__hydrationDataString.",
+    "Category /{slug}/showcase pages and /search?query= are JavaScript apps.",
+    "Article pages in Persian are typically server-rendered with schema.org NewsArticle.",
+    "Date range is not a documented search filter; use sitemaps/contents/YYYY/MM/DD/indexNNN.xml from robots.txt."
+  ],
+  "tools": [
+    {
+      "mcp_name": "get_latest_news",
+      "start_url": "https://farsnews.ir/showcase",
+      "task": "Open the Fars News homepage at https://farsnews.ir/showcase without signing in. Collect the latest news stories shown on the homepage. For each story return the original Persian title, canonical https://farsnews.ir URL, publication time converted to ISO 8601 with Asia/Tehran offset when a timestamp is visible, category or topic if shown, author or desk name if shown, image URL if shown, and a short summary if shown. Do not invent missing fields; omit them or set them null. Support inputs page (default 1) and limit (default 20, max 50) by walking any on-page pagination or 'more' control if present; if the homepage is a single screen, return that set sliced by page and limit and say so. Never post, comment, follow, or open /_hybrid/ URLs.",
+      "example_input": { "page": 1, "limit": 5 },
+      "other_example_inputs": [{ "page": 2, "limit": 5 }]
+    },
+    {
+      "mcp_name": "search_news",
+      "start_url": "https://farsnews.ir/search",
+      "task": "Use the public Fars News search interface at https://farsnews.ir/search (schema.org SearchAction target https://farsnews.ir/search?query={search_term_string}). Enter the given query, which may be Persian or English. If a category filter exists on the search UI, apply category when provided using the site's own category labels (homepage navigation includes سیاست/politics, اقتصاد/economy, بین الملل/world, جامعه/social, ورزش/Sports, فرهنگ/culture, علم و پیشرفت/ScientificAcademic, هنر و رسانه/ArtsandMedia, استان‌ها/Provinces). Support page and limit. Return matching articles with original titles, canonical URLs, dates in Asia/Tehran ISO 8601 when present, category, author, image, and summary. Do not invent fields. If the site cannot filter by category, ignore category and report that. Never submit anything except the search form lookup. Never sign in.",
+      "example_input": { "query": "ایران", "page": 1, "limit": 5 },
+      "other_example_inputs": [
+        { "query": "Iran", "page": 1, "limit": 5 },
+        { "query": "فوتبال", "category": "Sports", "page": 1, "limit": 5 }
+      ]
+    },
+    {
+      "mcp_name": "get_section_news",
+      "start_url": "https://farsnews.ir/politics/showcase",
+      "task": "Open a Fars News category showcase page discovered from homepage navigation: https://farsnews.ir/{slug}/showcase. Valid slugs include politics, economy, world, social, Sports, culture, ScientificAcademic, ArtsandMedia, Provinces, Photo, Multimedia, University_and_Seminary, Fars_Plus, Life_Fars, Tavana, Faculty_Farsnews, Book_Farsnews, nojavan, Thought_Culture, Women, Commerce, My_Farsnews, News_Reflec. These pages often require JavaScript. Collect articles from the selected category with original Persian titles, canonical URLs, dates in Asia/Tehran ISO 8601 when present, author, image, summary. Support page and limit if the section paginates. Do not invent fields. Never sign in or write.",
+      "example_input": { "category": "politics", "page": 1, "limit": 5 },
+      "other_example_inputs": [
+        { "category": "Sports", "page": 1, "limit": 5 },
+        { "category": "world", "page": 1, "limit": 5 }
+      ]
+    },
+    {
+      "mcp_name": "get_article",
+      "start_url": "https://farsnews.ir/showcase",
+      "task": "Open one Fars News article by its public URL of the form https://farsnews.ir/{authorOrDesk}/{numericId} or with a slug. Extract title, publication date (normalize to ISO 8601 Asia/Tehran), category/topics, author or desk, main image URL, summary/lead, and full article text when the page shows it. Persian JSON-LD NewsArticle on Persian articles includes headline, datePublished, author, image, and url; body text is in the article thread on the page. Do not invent missing fields. Return the canonical URL. Never comment, react, or sign in.",
+      "example_input": {
+        "url": "https://farsnews.ir/Football_Iran_Sports/1797057694537301643/خطر-تعلیق-بیخ-گوش-فوتبال-ایران"
+      },
+      "other_example_inputs": [
+        { "url": "https://farsnews.ir/ScientificAcademic/1797051405336017912" }
+      ]
+    },
+    {
+      "mcp_name": "get_trending_topics",
+      "start_url": "https://farsnews.ir/trends",
+      "task": "Collect popular and trending topics from Fars News. Public pages include https://farsnews.ir/trends, https://farsnews.ir/trends?type=hashtag, https://farsnews.ir/trends?type=keyword, and trending words shown on the homepage and empty search page. Return each topic's original Persian word, type (hashtag, topic, or keyword when shown), count when shown, and a canonical URL such as https://farsnews.ir/hashtag/{tag} for hashtags. Do not invent counts. Never sign in.",
+      "example_input": {},
+      "other_example_inputs": []
+    },
+    {
+      "mcp_name": "get_news_by_date",
+      "start_url": "https://farsnews.ir/sitemaps/contents/index2026.xml",
+      "task": "The public search UI does not document a reliable date-range filter. Retrieve news published in a date range using the content sitemaps advertised in robots.txt: yearly indexes https://farsnews.ir/sitemaps/contents/index{YYYY}.xml listing daily files https://farsnews.ir/sitemaps/contents/{YYYY}/{MM}/{DD}/indexNNN.xml. Each url loc is an article URL and lastmod is a timestamp. Filter lastmod to the requested inclusive date_from/date_to (interpret calendar days in Asia/Tehran). Return article URLs, lastmod as ISO 8601 Asia/Tehran, and slug-derived titles only when the URL contains a slug. Support page and limit. Do not fetch /_hybrid/. Do not invent titles for slugless URLs.",
+      "example_input": { "date_from": "2026-12-12", "date_to": "2026-12-12", "page": 1, "limit": 5 },
+      "other_example_inputs": [
+        { "date_from": "2026-12-11", "date_to": "2026-12-11", "page": 1, "limit": 5 }
+      ]
+    }
+  ]
+}

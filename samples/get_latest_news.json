@@ -1,0 +1,227 @@
+{
+  "source_url": "https://farsnews.ir/showcase",
+  "pagination": {
+    "page": 1,
+    "limit": 5,
+    "returned": 5,
+    "has_more": true,
+    "next_page": 2,
+    "total_estimated": 149,
+    "website_native": false,
+    "note": "The homepage is server-rendered as one set of stories. page/limit slice that set; the site does not expose a homepage page number."
+  },
+  "articles": [
+    {
+      "title": "صفحه اول روزنامه‌های شنبه ۲۱ آذر ۱۴۰۵",
+      "url": "https://farsnews.ir/Wire_Plus/1797020023313195307/%D8%B5%D9%81%D8%AD%D9%87-%D8%A7%D9%88%D9%84-%D8%B1%D9%88%D8%B2%D9%86%D8%A7%D9%85%D9%87%D9%87%D8%A7%DB%8C-%D8%B4%D9%86%D8%A8%D9%87-%DB%B2%DB%B1-%D8%A2%D8%B0%D8%B1-%DB%B1%DB%B4%DB%B0%DB%B5",
+      "published_at": "2026-12-11T23:43:43+03:30",
+      "category": "منتخب رسانه ها",
+      "author": "منتخب رسانه‌ها",
+      "image_url": "https://c.next-portal.com/guest/f0889a8a6abe4040b9fa8de337dbfe7a?centerCrop=true",
+      "summary": "صفحه اول روزنامه‌های شنبه ۲۱ آذر ۱۴۰۵",
+      "language": null,
+      "topics": [
+        "منتخب رسانه ها"
+      ],
+      "missing_fields": []
+    },
+    {
+      "title": "نئولیبرالیسم رمانتیک",
+      "url": "https://farsnews.ir/meisamlatifi/1797061386412011994/%D9%86%D8%A6%D9%88%D9%84%DB%8C%D8%A8%D8%B1%D8%A7%D9%84%DB%8C%D8%B3%D9%85-%D8%B1%D9%85%D8%A7%D9%86%D8%AA%DB%8C%DA%A9",
+      "published_at": "2026-12-12T11:13:06+03:30",
+      "category": null,
+      "author": "میثم لطیفی",
+      "image_url": null,
+      "summary": "نئولیبرالیسم رمانتیک",
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "category",
+        "image_url"
+      ]
+    },
+    {
+      "title": "برای اینکه مشنگ ها فراموش نکنند",
+      "url": "https://farsnews.ir/mahdian/1797051288787935860/%D8%A8%D8%B1%D8%A7%DB%8C-%D8%A7%DB%8C%D9%86%DA%A9%D9%87-%D9%85%D8%B4%D9%86%DA%AF-%D9%87%D8%A7-%D9%81%D8%B1%D8%A7%D9%85%D9%88%D8%B4-%D9%86%DA%A9%D9%86%D9%86%D8%AF",
+      "published_at": "2026-12-12T08:24:48+03:30",
+      "category": null,
+      "author": "محسن مهدیان",
+      "image_url": null,
+      "summary": "برای اینکه مشنگ ها فراموش نکنند",
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "category",
+        "image_url"
+      ]
+    },
+    {
+      "title": "فقط جراح عوض می‌شود، نه چاقو!",
+      "url": "https://farsnews.ir/Hadi_Ebrahimi/1797050813414350587/%D9%81%D9%82%D8%B7-%D8%AC%D8%B1%D8%A7%D8%AD-%D8%B9%D9%88%D8%B6-%D9%85%DB%8C%D8%B4%D9%88%D8%AF-%D9%86%D9%87-%DA%86%D8%A7%D9%82%D9%88",
+      "published_at": "2026-12-12T08:16:53+03:30",
+      "category": null,
+      "author": "هادی ابراهیمی",
+      "image_url": "https://c.next-portal.com/guest/08b1892cfb3c42a4b188a35de1b1e9c3?centerCrop=true",
+      "summary": "فقط جراح عوض می‌شود، نه چاقو!",
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "category"
+      ]
+    },
+    {
+      "title": "آمادگی نظامی، متغیر داخلی و آزمون راهبرد آمریکا در برابر ایران",
+      "url": "https://farsnews.ir/mahdimohamadi/1797008372750827454/%D8%A2%D9%85%D8%A7%D8%AF%DA%AF%DB%8C-%D9%86%D8%B8%D8%A7%D9%85%DB%8C-%D9%85%D8%AA%D8%BA%DB%8C%D8%B1-%D8%AF%D8%A7%D8%AE%D9%84%DB%8C-%D9%88-%D8%A2%D8%B2%D9%85%D9%88%D9%86-%D8%B1%D8%A7%D9%87%D8%A8%D8%B1%D8%AF-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7-%D8%AF%D8%B1-%D8%A8%D8%B1%D8%A7%D8%A8%D8%B1-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86",
+      "published_at": "2026-12-11T20:29:32+03:30",
+      "category": "تحلیل و نظر",
+      "author": "مهدی محمدی",
+      "image_url": "https://c.next-portal.com/guest/07753bbe344f4d80a47c7e0eaa7b5fb7?centerCrop=true",
+      "summary": "آمادگی نظامی، متغیر داخلی و آزمون راهبرد آمریکا در برابر ایران",
+      "language": null,
+      "topics": [
+        "تحلیل و نظر"
+      ],
+      "missing_fields": []
+    }
+  ],
+  "categories_on_homepage": [
+    {
+      "slug": "politics",
+      "name_fa": "سیاست",
+      "name_en": "Politics",
+      "url": "https://farsnews.ir/politics/showcase"
+    },
+    {
+      "slug": "economy",
+      "name_fa": "اقتصاد",
+      "name_en": "Economy",
+      "url": "https://farsnews.ir/economy/showcase"
+    },
+    {
+      "slug": "world",
+      "name_fa": "بین الملل",
+      "name_en": "World",
+      "url": "https://farsnews.ir/world/showcase"
+    },
+    {
+      "slug": "social",
+      "name_fa": "جامعه",
+      "name_en": "Society",
+      "url": "https://farsnews.ir/social/showcase"
+    },
+    {
+      "slug": "Sports",
+      "name_fa": "ورزش",
+      "name_en": "Sports",
+      "url": "https://farsnews.ir/Sports/showcase"
+    },
+    {
+      "slug": "culture",
+      "name_fa": "فرهنگ",
+      "name_en": "Culture",
+      "url": "https://farsnews.ir/culture/showcase"
+    },
+    {
+      "slug": "ScientificAcademic",
+      "name_fa": "علم و پیشرفت",
+      "name_en": "Science",
+      "url": "https://farsnews.ir/ScientificAcademic/showcase"
+    },
+    {
+      "slug": "ArtsandMedia",
+      "name_fa": "هنر و رسانه",
+      "name_en": "Arts and media",
+      "url": "https://farsnews.ir/ArtsandMedia/showcase"
+    },
+    {
+      "slug": "Provinces",
+      "name_fa": "استان‌ها",
+      "name_en": "Provinces",
+      "url": "https://farsnews.ir/Provinces/showcase"
+    },
+    {
+      "slug": "Photo",
+      "name_fa": "عکس",
+      "name_en": "Photo",
+      "url": "https://farsnews.ir/Photo/showcase"
+    },
+    {
+      "slug": "Multimedia",
+      "name_fa": "فیلم",
+      "name_en": "Video",
+      "url": "https://farsnews.ir/Multimedia/showcase"
+    },
+    {
+      "slug": "University_and_Seminary",
+      "name_fa": "حوزه و دانشگاه",
+      "name_en": "University and seminary",
+      "url": "https://farsnews.ir/University_and_Seminary/showcase"
+    },
+    {
+      "slug": "Fars_Plus",
+      "name_fa": "فارس پلاس",
+      "name_en": "Fars Plus",
+      "url": "https://farsnews.ir/Fars_Plus/showcase"
+    },
+    {
+      "slug": "Life_Fars",
+      "name_fa": "فارس زندگی",
+      "name_en": "Life",
+      "url": "https://farsnews.ir/Life_Fars/showcase"
+    },
+    {
+      "slug": "Tavana",
+      "name_fa": "توانا",
+      "name_en": "Tavana",
+      "url": "https://farsnews.ir/Tavana/showcase"
+    },
+    {
+      "slug": "Faculty_Farsnews",
+      "name_fa": "دانشکده رسانه فارس",
+      "name_en": "Fars media faculty",
+      "url": "https://farsnews.ir/Faculty_Farsnews/showcase"
+    },
+    {
+      "slug": "Book_Farsnews",
+      "name_fa": "انتشارات خبرگزاری فارس",
+      "name_en": "Fars publications",
+      "url": "https://farsnews.ir/Book_Farsnews/showcase"
+    },
+    {
+      "slug": "nojavan",
+      "name_fa": "نوجوان",
+      "name_en": "Youth",
+      "url": "https://farsnews.ir/nojavan/showcase"
+    },
+    {
+      "slug": "Thought_Culture",
+      "name_fa": "اندیشه",
+      "name_en": "Thought",
+      "url": "https://farsnews.ir/Thought_Culture/showcase"
+    },
+    {
+      "slug": "Women",
+      "name_fa": "زنان",
+      "name_en": "Women",
+      "url": "https://farsnews.ir/Women/showcase"
+    },
+    {
+      "slug": "Commerce",
+      "name_fa": "بازرگانی",
+      "name_en": "Commerce",
+      "url": "https://farsnews.ir/Commerce/showcase"
+    },
+    {
+      "slug": "My_Farsnews",
+      "name_fa": "اخبار فارس من",
+      "name_en": "Fars Mine",
+      "url": "https://farsnews.ir/My_Farsnews/showcase"
+    },
+    {
+      "slug": "News_Reflec",
+      "name_fa": "انعکاس",
+      "name_en": "Reflection",
+      "url": "https://farsnews.ir/News_Reflec/showcase"
+    }
+  ]
+}

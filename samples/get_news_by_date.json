@@ -1,0 +1,102 @@
+{
+  "source_url": "https://farsnews.ir/sitemaps/contents/index2026.xml",
+  "date_from": "2026-12-12",
+  "date_to": "2026-12-12",
+  "pagination": {
+    "page": 1,
+    "limit": 5,
+    "returned": 5,
+    "has_more": true,
+    "next_page": 2,
+    "total_estimated": 903,
+    "website_native": true,
+    "note": "The public search page does not document a working date-range filter. These URLs come from the date-partitioned sitemaps listed in robots.txt (sitemaps/contents/YYYY/MM/DD/indexNNN.xml). Titles are taken from the URL slug when present and are otherwise omitted."
+  },
+  "articles": [
+    {
+      "title": null,
+      "url": "https://farsnews.ir/user177942441819/1797061819570982207",
+      "published_at": "2026-12-12T11:20:19+03:30",
+      "category": null,
+      "author": "user177942441819",
+      "image_url": null,
+      "summary": null,
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "title",
+        "category",
+        "image_url",
+        "summary"
+      ]
+    },
+    {
+      "title": null,
+      "url": "https://farsnews.ir/hassamaldin/1797061793007066024",
+      "published_at": "2026-12-12T11:19:53+03:30",
+      "category": null,
+      "author": "hassamaldin",
+      "image_url": null,
+      "summary": null,
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "title",
+        "category",
+        "image_url",
+        "summary"
+      ]
+    },
+    {
+      "title": "ناکامي قاچاقچيان سلاح در مرزهاي سيستان و بلوچستان",
+      "url": "https://farsnews.ir/moeinkaffash/1797061780468918915/%D9%86%D8%A7%DA%A9%D8%A7%D9%85%D9%8A%20%D9%82%D8%A7%DA%86%D8%A7%D9%82%DA%86%D9%8A%D8%A7%D9%86%20%D8%B3%D9%84%D8%A7%D8%AD%20%D8%AF%D8%B1%20%D9%85%D8%B1%D8%B2%D9%87%D8%A7%D9%8A%20%D8%B3%D9%8A%D8%B3%D8%AA%D8%A7%D9%86%20%D9%88%20%D8%A8%D9%84%D9%88%DA%86%D8%B3%D8%AA%D8%A7%D9%86",
+      "published_at": "2026-12-12T11:19:40+03:30",
+      "category": null,
+      "author": "moeinkaffash",
+      "image_url": null,
+      "summary": null,
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "category",
+        "image_url",
+        "summary"
+      ]
+    },
+    {
+      "title": null,
+      "url": "https://farsnews.ir/user177942441819/1797061777795172598",
+      "published_at": "2026-12-12T11:19:37+03:30",
+      "category": null,
+      "author": "user177942441819",
+      "image_url": null,
+      "summary": null,
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "title",
+        "category",
+        "image_url",
+        "summary"
+      ]
+    },
+    {
+      "title": "Spokesman: Claim over US Medical Aid to Iran 'Shameful Lie'",
+      "url": "https://farsnews.ir/Qaysar/1797061775565132311/Spokesman:%20Claim%20over%20US%20Medical%20Aid%20to%20Iran%20%27Shameful%20Lie%27",
+      "published_at": "2026-12-12T11:19:35+03:30",
+      "category": null,
+      "author": "Qaysar",
+      "image_url": null,
+      "summary": null,
+      "language": null,
+      "topics": [],
+      "missing_fields": [
+        "category",
+        "image_url",
+        "summary"
+      ]
+    }
+  ],
+  "method": "sitemap",
+  "note": "Fars News does not expose a public archive calendar. Date-range retrieval uses the content sitemaps advertised in robots.txt."
+}

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>خواننده خبرگزاری فارس</title>
+  <style>
+    :root {
+      --bg: #0f1720;
+      --panel: #182230;
+      --ink: #f4f1ea;
+      --muted: #b7c0cc;
+      --accent: #c9a227;
+      --line: #2c3c4d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IRANSansX", "Tahoma", "Segoe UI", sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #243246, var(--bg));
+      color: var(--ink);
+    }
+    header, main { max-width: 1100px; margin: 0 auto; padding: 1.25rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .4rem; }
+    p.lead { color: var(--muted); margin: 0 0 1.2rem; line-height: 1.7; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+    button, input, select {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      padding: .55rem .8rem;
+    }
+    button { background: var(--accent); color: #1a1406; font-weight: 700; cursor: pointer; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; margin-bottom: 1rem; }
+    label { display: block; margin: .4rem 0 .2rem; color: var(--muted); font-size: .9rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      direction: ltr;
+      text-align: left;
+      background: #0b1220;
+      padding: .8rem;
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 32rem;
+    }
+    .status { color: var(--muted); min-height: 1.4rem; }
+    a { color: #e8c56b; }
+    @media (max-width: 720px) {
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>خوانندهٔ خبرگزاری فارس</h1>
+    <p class="lead">
+      ابزار فقط‌خواندنی برای صفحات عمومی
+      <a href="https://farsnews.ir">farsnews.ir</a>.
+      چیزی منتشر یا ویرایش نمی‌شود. تاریخ‌ها در منطقهٔ زمانی Asia/Tehran هستند.
+    </p>
+  </header>
+  <main>
+    <div class="card">
+      <nav>
+        <button data-tool="get_latest_news">آخرین اخبار</button>
+        <button data-tool="search_news">جستجو</button>
+        <button data-tool="get_section_news">بخش</button>
+        <button data-tool="get_article">مقاله</button>
+        <button data-tool="get_trending_topics">موضوعات داغ</button>
+        <button data-tool="get_news_by_date">اخبار بر اساس تاریخ</button>
+      </nav>
+      <div class="row">
+        <div>
+          <label for="query">واژهٔ جستجو</label>
+          <input id="query" value="ایران">
+        </div>
+        <div>
+          <label for="category">دسته</label>
+          <select id="category"></select>
+        </div>
+        <div>
+          <label for="url">نشانی مقاله</label>
+          <input id="url" placeholder="https://farsnews.ir/...">
+        </div>
+        <div>
+          <label for="date_from">از تاریخ</label>
+          <input id="date_from" type="date">
+        </div>
+        <div>
+          <label for="limit">حداکثر نتیجه</label>
+          <input id="limit" type="number" min="1" max="50" value="5">
+        </div>
+        <div>
+          <label for="page">صفحه</label>
+          <input id="page" type="number" min="1" value="1">
+        </div>
+      </div>
+      <p class="status" id="status"></p>
+    </div>
+    <div class="card">
+      <pre id="out">{}</pre>
+    </div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    async function loadCategories() {
+      const res = await fetch("/v1/categories");
+      const data = await res.json();
+      const sel = $("category");
+      sel.innerHTML = data.categories.map(c =>
+        `<option value="${c.slug}">${c.name_fa} (${c.slug})</option>`
+      ).join("");
+    }
+    function params() {
+      return {
+        query: $("query").value,
+        category: $("category").value,
+        url: $("url").value,
+        date_from: $("date_from").value,
+        limit: $("limit").value,
+        page: $("page").value,
+      };
+    }
+    async function run(tool) {
+      const p = params();
+      const qs = new URLSearchParams();
+      qs.set("page", p.page);
+      qs.set("limit", p.limit);
+      let path = "/v1/tools/" + tool;
+      if (tool === "search_news") { qs.set("query", p.query); if (p.category) qs.set("category", p.category); }
+      if (tool === "get_section_news") qs.set("category", p.category);
+      if (tool === "get_article") qs.set("url", p.url);
+      if (tool === "get_news_by_date") qs.set("date_from", p.date_from || new Date().toISOString().slice(0,10));
+      $("status").textContent = "در حال دریافت…";
+      const res = await fetch(path + (qs.toString() ? "?" + qs.toString() : ""));
+      const data = await res.json();
+      $("out").textContent = JSON.stringify(data, null, 2);
+      $("status").textContent = res.ok ? "انجام شد" : "خطا";
+      if (tool === "get_latest_news" && data.articles && data.articles[0]) {
+        $("url").value = data.articles[0].url;
+      }
+    }
+    document.querySelectorAll("button[data-tool]").forEach(btn => {
+      btn.addEventListener("click", () => run(btn.dataset.tool));
+    });
+    $("date_from").value = new Date().toISOString().slice(0,10);
+    loadCategories().catch(() => {});
+  </script>
+</body>
+</html>
