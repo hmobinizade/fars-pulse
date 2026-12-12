@@ -1,0 +1,43 @@
+{
+  "id": "tool_a9b431c4d69af3c17232c6577d23bbdc",
+  "name": "Get latest news",
+  "mcp_name": "get_latest_news",
+  "effect": "read",
+  "description": "Read Fars News’s main Persian homepage feed in the site’s order, with canonical story links, publication times in Asia/Tehran, topics, and thumbnails when available. Supports the site’s native paging and continuation cursors without opening articles or signing in.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+      "page": {
+        "type": "integer",
+        "description": "One starting page number for the story feed (default 1). A continuation cursor takes precedence.",
+        "title": "between(1, 9007199254740991)",
+        "default": 1,
+        "examples": [
+          1
+        ],
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "limit": {
+        "type": "integer",
+        "description": "One maximum number of headlines per call, from 1 to 50 (default 20).",
+        "title": "between(1, 50)",
+        "default": 20,
+        "examples": [
+          20
+        ],
+        "minimum": 1,
+        "maximum": 50
+      },
+      "cursor": {
+        "type": "string",
+        "description": "The next_cursor a previous call returned, to get the results that follow. Send the same other inputs as that call; limit may change.",
+        "title": "maxLength(2048)",
+        "maxLength": 2048
+      }
+    },
+    "additionalProperties": false
+  },
+  "login": null
+}

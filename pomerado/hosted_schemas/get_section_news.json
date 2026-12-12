@@ -1,0 +1,72 @@
+{
+  "id": "tool_e2a6fccdfe53d6c9f3a135bc3adfb0d9",
+  "name": "Get section news",
+  "mcp_name": "get_section_news",
+  "effect": "read",
+  "description": "Read the public Fars News category showcases without signing in, preserving original Persian headlines and summaries and returning canonical URLs, Asia/Tehran timestamps, credited authors, and images where shown. Showcases display editorial lists without numbered pages; returns up to `limit` results per call (default 20). If `next_cursor` is present, reuse it within ten minutes with the same inputs; if `list_changed` is true, de-duplicate by article ID.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "category"
+    ],
+    "properties": {
+      "category": {
+        "type": "string",
+        "enum": [
+          "politics",
+          "economy",
+          "world",
+          "social",
+          "Sports",
+          "culture",
+          "ScientificAcademic",
+          "ArtsandMedia",
+          "Provinces",
+          "Photo",
+          "Multimedia",
+          "University_and_Seminary",
+          "Fars_Plus",
+          "Life_Fars",
+          "Tavana",
+          "Faculty_Farsnews",
+          "Book_Farsnews",
+          "nojavan",
+          "Thought_Culture",
+          "Women",
+          "Commerce",
+          "My_Farsnews",
+          "News_Reflec"
+        ],
+        "description": "One Persian showcase category slug",
+        "examples": [
+          "economy"
+        ]
+      },
+      "page": {
+        "type": "number",
+        "enum": [
+          1
+        ],
+        "description": "One initial page number, 1; use the cursor to continue a showcase, which has no numbered pages",
+        "examples": [
+          1
+        ]
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The most results to return in this call, 1 to 50. Default 20.",
+        "title": "between(1, 50)",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "cursor": {
+        "type": "string",
+        "description": "The next_cursor a previous call returned, to get the results that follow. Send the same other inputs as that call; limit may change.",
+        "title": "maxLength(2048)",
+        "maxLength": 2048
+      }
+    },
+    "additionalProperties": false
+  },
+  "login": null
+}

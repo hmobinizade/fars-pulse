@@ -1,0 +1,43 @@
+{
+  "id": "tool_3c28c8f5a3038ac22a7125a3823e1285",
+  "name": "Get trending topics",
+  "mcp_name": "get_trending_topics",
+  "effect": "read",
+  "description": "Read and de-duplicate public Fars News trends from the trends pages, homepage, and empty search, preserving Persian labels and returning the site's links and displayed counts without signing in. The hashtag and keyword URLs can show the same mixed list; they are not type filters. Each view shows its list at once; returns up to `limit` results (default 20), and when a `next_cursor` is present, pass it within ten minutes with the same inputs to continue; if `list_changed` is true, de-duplicate by type and ID.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "properties": {
+      "source": {
+        "type": "string",
+        "enum": [
+          "all",
+          "trends",
+          "hashtag_view",
+          "keyword_view",
+          "homepage",
+          "search"
+        ],
+        "description": "One public view to read, or all views (default). The hashtag and keyword views name URLs, not type filters; Fars News may return a mixed list.",
+        "examples": [
+          "all"
+        ]
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The most results to return in this call, 1 to 50. Default 20.",
+        "title": "between(1, 50)",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "cursor": {
+        "type": "string",
+        "description": "The next_cursor a previous call returned, to get the results that follow. Send the same other inputs as that call; limit may change.",
+        "title": "maxLength(2048)",
+        "maxLength": 2048
+      }
+    },
+    "additionalProperties": false
+  },
+  "login": null
+}

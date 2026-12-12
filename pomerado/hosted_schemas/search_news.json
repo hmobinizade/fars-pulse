@@ -1,0 +1,60 @@
+{
+  "id": "tool_aa49fd600ccf046ca06ebfd1f98d6dc2",
+  "name": "Search news",
+  "mcp_name": "search_news",
+  "effect": "read",
+  "description": "Search the current public Fars News list in Persian or English, optionally by a site category, and return original headlines, links, and available card metadata. Returns up to 20 articles by default and a cursor when more are available in the current list. Publication-time labels are returned as displayed; no exact timestamp is inferred, and no article pages or older-date searches are opened.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "One Persian or English search query, up to 180 characters.",
+        "title": "maxLength(180)",
+        "minLength": 1,
+        "pattern": "\\S",
+        "examples": [
+          "کشتی"
+        ],
+        "maxLength": 180
+      },
+      "category": {
+        "type": "string",
+        "description": "One optional editorial category slug, such as Sports, or the service label shown in the search picker. If the site offers no category control, the result says so.",
+        "title": "maxLength(80)",
+        "minLength": 1,
+        "pattern": "\\S",
+        "maxLength": 80
+      },
+      "page": {
+        "type": "integer",
+        "description": "One 1-based window number within the current list, using limit as its size. A cursor takes precedence.",
+        "title": "between(1, 9007199254740991)",
+        "default": 1,
+        "examples": [
+          1
+        ],
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The most results to return in this call, 1 to 50. Default 20.",
+        "title": "between(1, 50)",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "cursor": {
+        "type": "string",
+        "description": "The next_cursor a previous call returned, to get the results that follow. Send the same other inputs as that call; limit may change.",
+        "title": "maxLength(2048)",
+        "maxLength": 2048
+      }
+    },
+    "additionalProperties": false
+  },
+  "login": null
+}

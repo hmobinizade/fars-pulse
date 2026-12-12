@@ -60,23 +60,28 @@ python3 -m pytest tests/test_dates.py tests/test_live.py -q
 
 ## Pomerado Cloud
 
-This integration is intended to be hosted as a Pomerado website integration named **farsnews_reader**.
+Hosted as one Pomerado website integration. Pomerado’s catalog name is **Fars News** (`fars-news`); this repo’s local API remains `farsnews_reader`. Details: [`pomerado/CLOUD.md`](pomerado/CLOUD.md).
 
-Pomerado’s MCP was **not connected** to this Cloud Agent session (`pomerado` is not in the MCP catalog). Building and publishing Pomerado tools requires a signed-in Pomerado account.
+| | |
+| --- | --- |
+| Integration ID | `int_4ab592f39515afee7b22867634cfc13f` |
+| Hosted MCP | https://mcp.pomerado.ai/mcp/integrations/int_4ab592f39515afee7b22867634cfc13f |
+| OpenAPI 3.1 | https://api.pomerado.ai/v1/integrations/int_4ab592f39515afee7b22867634cfc13f/openapi.json |
+| REST | `GET/POST https://api.pomerado.ai/v1/integrations/int_4ab592f39515afee7b22867634cfc13f/...` |
 
-1. Add the Pomerado MCP at `https://mcp.pomerado.ai/mcp` in Cursor, **or** create an API key in the [Pomerado Dashboard](https://app.pomerado.ai).
-2. Export `POMERADO_API_KEY`.
-3. Run `python3 scripts/publish_pomerado.py`.
+Cursor MCP (OAuth, no key in git):
 
-That script starts one **read** `POST /v1/builds` per tool using `pomerado/tool_specs.json` (the tasks describe the real pages above). After the jobs succeed it writes `pomerado/publish_result.json` and attempts `PUT /v1/integrations/{id}/visibility` with `public`.
+```json
+{
+  "mcpServers": {
+    "fars-news": {
+      "url": "https://mcp.pomerado.ai/mcp/integrations/int_4ab592f39515afee7b22867634cfc13f"
+    }
+  }
+}
+```
 
-Expected endpoints after a successful publish:
-
-- Integration MCP: `https://mcp.pomerado.ai/mcp/integrations/{integration_id}`
-- REST: `https://api.pomerado.ai/v1/integrations/{integration_id}`
-- OpenAPI: `https://api.pomerado.ai/v1/integrations/{integration_id}/openapi.json`
-
-Until that publish completes, use this repository’s local REST API.
+`scripts/publish_pomerado.py` rebuilds the six **read** tools from `pomerado/tool_specs.json` when `POMERADO_API_KEY` is set, then requests **private** visibility (Business accounts only).
 
 ## Limitations
 

@@ -1,0 +1,56 @@
+{
+  "integration_id": "int_4ab592f39515afee7b22867634cfc13f",
+  "pomerado_name": "Fars News",
+  "mcp_server_name": "fars-news",
+  "requested_name": "farsnews_reader",
+  "site_url": "https://farsnews.ir",
+  "visibility": "public",
+  "visibility_note": "PUT private returned business_account_required on this Personal/Free account.",
+  "status": "ready",
+  "mcp_url": "https://mcp.pomerado.ai/mcp/integrations/int_4ab592f39515afee7b22867634cfc13f",
+  "keyless_mcp_url": "https://mcp.pomerado.ai/mcp/integrations/int_4ab592f39515afee7b22867634cfc13f/keyless",
+  "rest_base": "https://api.pomerado.ai/v1/integrations/int_4ab592f39515afee7b22867634cfc13f",
+  "openapi_url": "https://api.pomerado.ai/v1/integrations/int_4ab592f39515afee7b22867634cfc13f/openapi.json",
+  "reference_url": "https://api.pomerado.ai/v1/integrations/int_4ab592f39515afee7b22867634cfc13f/reference",
+  "dashboard_url": "https://app.pomerado.ai/integrations/int_4ab592f39515afee7b22867634cfc13f",
+  "tools": {
+    "get_latest_news": {
+      "id": "tool_a9b431c4d69af3c17232c6577d23bbdc",
+      "mcp_name": "get_latest_news",
+      "effect": "read"
+    },
+    "search_news": {
+      "id": "tool_aa49fd600ccf046ca06ebfd1f98d6dc2",
+      "mcp_name": "search_news",
+      "effect": "read"
+    },
+    "get_section_news": {
+      "id": "tool_e2a6fccdfe53d6c9f3a135bc3adfb0d9",
+      "mcp_name": "get_section_news",
+      "effect": "read"
+    },
+    "get_article": {
+      "id": "tool_34808d097445a3985fb47fedaf41aaca",
+      "mcp_name": "get_article",
+      "effect": "read"
+    },
+    "get_trending_topics": {
+      "id": "tool_3c28c8f5a3038ac22a7125a3823e1285",
+      "mcp_name": "get_trending_topics",
+      "effect": "read"
+    },
+    "get_news_by_date": {
+      "id": "tool_fa3538687bac569ac67ebbb75c73e86a",
+      "mcp_name": "get_news_by_date",
+      "effect": "read"
+    }
+  },
+  "live_tests": {
+    "get_latest_news": "passed",
+    "search_news": "passed",
+    "get_section_news": "passed",
+    "get_article": "passed",
+    "get_trending_topics": "passed",
+    "get_news_by_date": "passed"
+  }
+}

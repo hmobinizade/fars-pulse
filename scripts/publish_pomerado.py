@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Create Pomerado Cloud read-only tools for farsnews.ir when POMERADO_API_KEY is set."""
+"""Create Pomerado Cloud read-only tools for farsnews.ir when POMERADO_API_KEY is set.
+
+Requests private visibility after builds. Personal/Free accounts receive
+business_account_required; those integrations stay on Pomerado's default visibility.
+"""
 
 from __future__ import annotations
 
@@ -98,7 +102,7 @@ def main() -> None:
         print("Integration:", json.dumps(info.json(), ensure_ascii=False, indent=2)[:4000])
         vis = http.put(
             f"{API}/integrations/{integration_id}/visibility",
-            json={"visibility": "public"},
+            json={"visibility": "private"},
         )
         print("Visibility:", vis.status_code, vis.text[:1000])
 

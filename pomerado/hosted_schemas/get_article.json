@@ -1,0 +1,25 @@
+{
+  "id": "tool_34808d097445a3985fb47fedaf41aaca",
+  "name": "Get article",
+  "mcp_name": "get_article",
+  "effect": "read",
+  "description": "Read one public Fars News article and return its canonical URL, original headline, Asia/Tehran publication time, credited author or desk, topics, image, lead and article text where available. Preserves Persian text and paragraph order, omits absent fields, and never signs in, posts, comments, or reacts.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "url"
+    ],
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "One public Fars News article URL per call, with an editorial account and numeric article ID, with or without the headline slug.",
+        "examples": [
+          "https://farsnews.ir/Sayeh/1797063257730790459/Cinema-Verite-Festival-Screens-57-Documentaries-on-Third-Day"
+        ],
+        "pattern": "^https:\\/\\/(?:www\\.)?farsnews\\.ir\\/[^/\\s?#]+\\/\\d+(?:\\/[^/\\s?#]+)?\\/?(?:\\?[^\\s#]*)?(?:#[^\\s]*)?$"
+      }
+    },
+    "additionalProperties": false
+  },
+  "login": null
+}

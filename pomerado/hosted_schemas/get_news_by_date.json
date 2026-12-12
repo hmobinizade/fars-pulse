@@ -1,0 +1,58 @@
+{
+  "id": "tool_fa3538687bac569ac67ebbb75c73e86a",
+  "name": "Get news by date",
+  "mcp_name": "get_news_by_date",
+  "effect": "read",
+  "description": "Read Fars News’s public content sitemaps for an inclusive Asia/Tehran date range and return article URLs, sitemap lastmod timestamps, and decoded slug text where present, preserving Persian and right-to-left character order; these are not verified publication times or editorial headlines. Returns up to limit results (default 20, maximum 50) per numbered page in sitemap order; use next_cursor with the same inputs within ten minutes to continue up to an offset of 100,000, and de-duplicate by article ID if list_changed is true. Does not sign in, post, comment, open articles, or request /_hybrid/.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "date_from",
+      "date_to"
+    ],
+    "properties": {
+      "date_from": {
+        "type": "string",
+        "description": "One inclusive first calendar date in Asia/Tehran (YYYY-MM-DD).",
+        "examples": [
+          "2024-01-01"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "date_to": {
+        "type": "string",
+        "description": "One inclusive last calendar date in Asia/Tehran (YYYY-MM-DD).",
+        "examples": [
+          "2024-01-02"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "page": {
+        "type": "integer",
+        "description": "One numbered window, starting at 1 (default). Keep limit fixed when using page; a cursor takes precedence.",
+        "title": "between(1, 9007199254740991)",
+        "default": 1,
+        "examples": [
+          1
+        ],
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The most results to return in this call, 1 to 50. Default 20.",
+        "title": "between(1, 50)",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "cursor": {
+        "type": "string",
+        "description": "The next_cursor a previous call returned, to get the results that follow. Send the same other inputs as that call; limit may change.",
+        "title": "maxLength(2048)",
+        "maxLength": 2048
+      }
+    },
+    "additionalProperties": false
+  },
+  "login": null
+}
