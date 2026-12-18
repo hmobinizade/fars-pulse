@@ -80,18 +80,181 @@ def canonical_article_url(username: str, post_id: str, slug: str | None = None) 
     return ORIGIN + path
 
 
+def _json_ld_nodes(data: Any):
+    """Yield JSON-LD objects from arrays, @graph wrappers, and nested graphs."""
+    if isinstance(data, list):
+        for item in data:
+            yield from _json_ld_nodes(item)
+    elif isinstance(data, dict):
+        yield data
+        graph = data.get("@graph")
+        if graph is not None:
+            yield from _json_ld_nodes(graph)
+
+
 def parse_json_ld_article(html: str) -> dict[str, Any] | None:
     soup = BeautifulSoup(html, "lxml")
     for tag in soup.find_all("script", attrs={"type": "application/ld+json"}):
         text = tag.string or tag.get_text() or ""
         try:
             data = json.loads(text)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, TypeError, ValueError):
             continue
-        if isinstance(data, dict) and data.get("@type") == "NewsArticle":
-            return data
+        for node in _json_ld_nodes(data):
+            kinds = node.get("@type", [])
+            if isinstance(kinds, str):
+                kinds = [kinds.rsplit("/", 1)[-1]]
+            if any(str(kind).rsplit("/", 1)[-1] == "NewsArticle" for kind in kinds):
+                return node
     return None
 
+
+def _text_parts(value: Any) -> list[str]:
+    """Normalize text-like values while retaining paragraph boundaries."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [part.strip() for part in re.split(r"\n\s*\n", value) if part.strip()]
+    if isinstance(value, list):
+        out: list[str] = []
+        for item in value:
+            out.extend(_text_parts(item))
+        return out
+    if isinstance(value, dict):
+        for key in ("articleBody", "text", "content", "body", "paragraphs", "children"):
+            if key in value:
+                parts = _text_parts(value[key])
+                if parts:
+                    return parts
+    return []
+
+
+def _normalize_paragraphs(parts: list[str]) -> str | None:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for part in parts:
+        text = re.sub(r"[ \t\r\f\v]+", " ", part).strip()
+        if not text:
+            continue
+        key = re.sub(r"\s+", " ", text)
+        if key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(text)
+    return "\n\n".join(cleaned) or None
+
+
+def _body_is_complete(body: str | None, summary: str | None = None) -> bool:
+    if not body:
+        return False
+    paragraphs = [p for p in body.split("\n\n") if p.strip()]
+    words = re.findall(r"\w+", body, flags=re.UNICODE)
+    if summary and re.sub(r"\s+", " ", body).strip() == re.sub(r"\s+", " ", summary).strip():
+        return False
+    return len(body) >= 350 and len(words) >= 45 and len(paragraphs) >= 2
+
+
+def _article_dom_body(soup: BeautifulSoup) -> str | None:
+    """Extract article paragraphs from likely content roots, excluding page chrome."""
+    selectors = (
+        "article [itemprop='articleBody']", "[itemprop='articleBody']",
+        "article .article-body", "article .article-content", "article .content",
+        ".article-body", ".article-content", ".post-content", ".post-body",
+        ".news-content", ".news-body", ".story-body", "main article", "article",
+        "main [class*='article']", "main [class*='content']",
+    )
+    candidates = []
+    seen_roots: set[int] = set()
+    for selector in selectors:
+        for root in soup.select(selector):
+            if id(root) in seen_roots:
+                continue
+            seen_roots.add(id(root))
+            clone = BeautifulSoup(str(root), "lxml")
+            for bad in clone.select(
+                "nav, header, footer, aside, form, button, script, style, "
+                "figure figcaption, .caption, [class*='caption'], "
+                "[class*='advert'], [id*='advert'], [class*='related'], "
+                "[class*='recommend'], [class*='social'], [class*='share'], "
+                "[class*='comment'], [class*='breadcrumb'], [class*='tag'], "
+                "[class*='navigation'], [class*='menu'], [class*='sidebar']"
+            ):
+                bad.decompose()
+            paragraphs = []
+            for node in clone.select("p, h2, h3, blockquote, li"):
+                text = node.get_text(" ", strip=True)
+                if len(text) >= 35:
+                    paragraphs.append(text)
+            body = _normalize_paragraphs(paragraphs)
+            if body:
+                score = len(body) + 100 * body.count("\n\n")
+                candidates.append((score, body))
+    if not candidates:
+        return None
+    return max(candidates, key=lambda item: item[0])[1]
+
+
+def _hydration_article(hydration: Any) -> tuple[dict[str, Any] | None, list[str]]:
+    """Find /post/get payloads despite cache wrappers and varying response shapes."""
+    cache = hydration.get("apiCache") if isinstance(hydration, dict) else None
+    payloads: list[Any] = []
+    if isinstance(cache, dict):
+        for key, value in cache.items():
+            if "/post/get" in str(key):
+                payloads.append(value)
+    if isinstance(hydration, dict):
+        for key in ("post", "posts", "article", "data", "result"):
+            if key in hydration:
+                payloads.append(hydration[key])
+    posts: list[dict[str, Any]] = []
+    for payload in payloads:
+        if isinstance(payload, list):
+            posts.extend(x for x in payload if isinstance(x, dict))
+        elif isinstance(payload, dict):
+            for key in ("posts", "post", "article", "data", "result"):
+                value = payload.get(key)
+                if isinstance(value, dict):
+                    posts.append(value)
+                elif isinstance(value, list):
+                    posts.extend(x for x in value if isinstance(x, dict))
+            if any(k in payload for k in ("postID", "ID", "text", "extraData")):
+                posts.append(payload)
+    unique: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for post in posts:
+        key = str(post.get("postID") or post.get("ID") or id(post))
+        if key not in seen:
+            seen.add(key)
+            unique.append(post)
+    parts: list[str] = []
+    for post in unique:
+        for key in ("articleBody", "text", "body", "content", "paragraphs"):
+            parts.extend(_text_parts(post.get(key)))
+        extra = post.get("extraData")
+        if isinstance(extra, dict):
+            parts.extend(_text_parts(extra.get("articleBody")))
+    return (unique[0] if unique else None), parts
+
+
+def merge_article_fields(primary: Article, supplemental: Article) -> Article:
+    """Merge richer extraction results without replacing already valid metadata."""
+    updates: dict[str, Any] = {}
+    for field in ("title", "published_at", "date_published_raw", "category",
+                  "author", "image_url", "summary", "language", "canonical_url"):
+        if not getattr(primary, field) and getattr(supplemental, field):
+            updates[field] = getattr(supplemental, field)
+    if supplemental.topics:
+        updates["topics"] = list(dict.fromkeys([*primary.topics, *supplemental.topics]))
+        updates["category"] = primary.category or supplemental.category
+    bodies = [x for x in (primary.body, supplemental.body) if x]
+    if bodies:
+        richest = max(bodies, key=lambda x: (len(x), x.count("\n\n")))
+        updates["body"] = richest
+    if not primary.canonical_url and supplemental.canonical_url:
+        updates["url"] = supplemental.url
+    merged = primary.model_copy(update=updates)
+    missing_of(merged)
+    return merged
 
 def meta_content(soup: BeautifulSoup, *keys: str) -> str | None:
     for key in keys:
