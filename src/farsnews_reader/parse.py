@@ -154,6 +154,11 @@ def _body_is_complete(body: str | None, summary: str | None = None) -> bool:
     return len(body) >= 350 and len(words) >= 45 and len(paragraphs) >= 2
 
 
+def article_body_is_complete(body: str | None, summary: str | None = None) -> bool:
+    """Public predicate used by the reader before invoking the browser fallback."""
+    return _body_is_complete(body, summary)
+
+
 def _article_dom_body(soup: BeautifulSoup) -> str | None:
     """Extract article paragraphs from likely content roots, excluding page chrome."""
     selectors = (
