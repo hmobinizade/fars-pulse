@@ -430,23 +430,57 @@ def trends_from_html(html: str) -> list[TrendingTopic]:
                 )
     if topics:
         return topics
+
+    # The current homepage can expose its "hot topics" as /topic/{id}/{slug}
+    # links instead of /hashtag/ links or a /trend/list hydration payload.
     soup = BeautifulSoup(html, "lxml")
     seen: set[str] = set()
+    digit_translation = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
     for anchor in soup.find_all("a", href=True):
-        href = anchor["href"]
+        href = str(anchor["href"])
         text = anchor.get_text(" ", strip=True)
-        if "/hashtag/" in href and text and text not in seen:
-            seen.add(text)
-            topics.append(
-                TrendingTopic(
-                    word=text if text.startswith("#") else f"#{text}",
-                    type="hashtag",
-                    url=abs_url(href),
+        if not text:
+            continue
+
+        if "/topic/" in href:
+            match = re.search(r"/topic/(?P<id>\\d+)(?:/|$)", href)
+            topic_id = match.group("id") if match else None
+            label = text
+            count = None
+            count_match = re.search(r"\\s+([0-9۰-۹٠-٩]+)\\s*(?:خبر)?\\s*$", label)
+            if count_match:
+                raw_count = count_match.group(1).translate(digit_translation)
+                try:
+                    count = int(raw_count)
+                except ValueError:
+                    count = None
+                label = label[:count_match.start()].strip()
+            key = topic_id or label
+            if key not in seen:
+                seen.add(key)
+                topics.append(
+                    TrendingTopic(
+                        word=label,
+                        type="topic",
+                        count=count,
+                        topic_id=topic_id,
+                        url=abs_url(href),
+                    )
                 )
-            )
-        elif "/trends" in href and text and text not in seen:
-            seen.add(text)
-            topics.append(TrendingTopic(word=text, url=abs_url(href)))
+        elif "/hashtag/" in href:
+            if text not in seen:
+                seen.add(text)
+                topics.append(
+                    TrendingTopic(
+                        word=text if text.startswith("#") else f"#{text}",
+                        type="hashtag",
+                        url=abs_url(href),
+                    )
+                )
+        elif "/trends" in href:
+            if text not in seen:
+                seen.add(text)
+                topics.append(TrendingTopic(word=text, url=abs_url(href)))
     return topics
 
 
