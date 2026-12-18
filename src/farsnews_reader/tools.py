@@ -25,6 +25,8 @@ from .parse import (
     articles_from_showcase,
     is_spa_shell,
     missing_of,
+    article_body_is_complete,
+    merge_article_fields,
     parse_article_page,
     parse_article_url,
     parse_sitemap_urls,
@@ -248,7 +250,15 @@ class FarsNewsReader:
             )
         final, html, _ = _fetch(self.http, raw, allow_browser=False)
         article = parse_article_page(final, html)
-        if not article.title and not article.summary:
+        if not article_body_is_complete(article.body, article.summary):
+            try:
+                rendered_html = render_html(raw)
+            except FarsNewsError:
+                rendered_html = None
+            if rendered_html:
+                rendered = parse_article_page(final, rendered_html)
+                article = merge_article_fields(article, rendered)
+        if not article.title and not article.summary and not article.body:
             raise FarsNewsError(
                 "unsupported",
                 "This article page requires JavaScript and did not include extractable content.",
