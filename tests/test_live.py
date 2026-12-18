@@ -51,11 +51,13 @@ def test_article(reader: FarsNewsReader) -> None:
     )
     article = reader.get_article(url)
     assert article.url.startswith("https://farsnews.ir/")
-    assert article.title or "title" in article.missing_fields
-    if article.published_at:
-        assert "+03:30" in article.published_at or "+04:30" in article.published_at
-    assert article.body or "body" in article.missing_fields
+    assert article.title
+    assert article.body and len(article.body) >= 350
+    assert "body" not in article.missing_fields
+    assert len([p for p in article.body.split("\n\n") if len(p.strip()) > 25]) >= 2
+    assert article.summary and article.body.strip() != article.summary.strip()
     _dump("get_article", article.model_dump())
+
 
 
 def test_section_politics(reader: FarsNewsReader) -> None:
