@@ -435,98 +435,95 @@ def trends_from_html(html: str) -> list[TrendingTopic]:
 
 def parse_article_page(url: str, html: str) -> Article:
     soup = BeautifulSoup(html, "lxml")
-    ld = parse_json_ld_article(html)
+    ld = parse_json_ld_article(html) or {}
     hydration = load_hydration(html)
+    root, hydration_parts = _hydration_article(hydration or {})
     canonical = None
     link = soup.find("link", rel="canonical")
     if link and link.get("href"):
         canonical = str(link["href"])
-    title = None
+    title = _clean(ld.get("headline") or ld.get("name"))
+    published_raw = ld.get("datePublished")
+    published = to_tehran_iso(published_raw)
     author = None
-    published = None
-    image = None
-    summary = meta_content(soup, "og:description", "description", "twitter:description")
+    auth = ld.get("author")
+    if isinstance(auth, list):
+        auth = next((x for x in auth if isinstance(x, dict)), None)
+    if isinstance(auth, dict):
+        author = _clean(auth.get("name"))
+    elif isinstance(auth, str):
+        author = _clean(auth)
+    image_value = ld.get("image")
+    if isinstance(image_value, list):
+        image_value = image_value[0] if image_value else None
+    if isinstance(image_value, dict):
+        image_value = image_value.get("url") or image_value.get("contentUrl")
+    image = _clean(image_value)
+    canonical = _clean(ld.get("url")) or canonical
+    summary = _clean(ld.get("description")) or meta_content(soup, "og:description", "description", "twitter:description")
     language = None
-    topics: list[str] = []
-    body_parts: list[str] = []
-
-    if ld:
-        title = ld.get("headline")
-        published = to_tehran_iso(ld.get("datePublished"))
-        auth = ld.get("author") or {}
-        if isinstance(auth, dict):
-            author = auth.get("name")
-        images = ld.get("image") or []
-        if isinstance(images, list) and images:
-            image = images[0]
-        elif isinstance(images, str):
-            image = images
-        canonical = ld.get("url") or canonical
-
     html_lang = soup.find("html")
     if html_lang and html_lang.get("lang"):
         language = str(html_lang["lang"])
     locale = meta_content(soup, "og:locale")
     if locale:
         language = locale
-
-    if hydration:
-        payload = _api_cache(hydration, "/post/get") or {}
-        posts = payload.get("posts") or []
-        users = {}
-        for extra_user in payload.get("usersSummary") or []:
-            if extra_user.get("userID"):
-                users[str(extra_user["userID"])] = extra_user
-        root = posts[0] if posts else None
-        if isinstance(root, dict):
-            extra = root.get("extraData") or {}
-            title = extra.get("title") or title
-            summary = root.get("text") or summary
-            language = root.get("language") or language
-            published = published or to_tehran_iso(root.get("createdTime"))
-            for topic in extra.get("topics") or []:
-                name = (topic or {}).get("name")
-                if name:
-                    topics.append(str(name))
-            media = extra.get("media") or []
-            if media and not image:
-                image = media[0].get("url") or image_from_sid(media[0].get("SID"))
-        for post in posts:
-            if not isinstance(post, dict):
-                continue
-            text = (post.get("text") or "").strip()
-            if text:
-                body_parts.append(text)
-
+    topics = []
+    if root:
+        extra = root.get("extraData") if isinstance(root.get("extraData"), dict) else {}
+        title = _clean(extra.get("title") or root.get("title")) or title
+        summary = _clean(extra.get("description") or root.get("summary") or root.get("displayingText")) or summary
+        language = _clean(root.get("language")) or language
+        published = published or to_tehran_iso(root.get("createdTime"))
+        media = extra.get("media")
+        if not image and isinstance(media, list):
+            for item in media:
+                if isinstance(item, dict):
+                    image = _clean(item.get("url")) or (image_from_sid(item.get("SID")) if item.get("SID") else None)
+                    if image:
+                        break
+        for topic in extra.get("topics") or []:
+            if isinstance(topic, dict) and topic.get("name"):
+                name = str(topic["name"]).strip()
+                if name and name not in topics:
+                    topics.append(name)
+        if not author:
+            users = hydration.get("usersSummary") if isinstance(hydration, dict) else []
+            for user in users or []:
+                if isinstance(user, dict) and str(user.get("userID")) == str(root.get("userID")):
+                    author = _clean(user.get("displayName") or user.get("username"))
+                    break
     if not title:
         title = meta_content(soup, "og:title", "twitter:title")
-        if title and title.lower().startswith("farsnews | "):
-            title = title.split("|", 1)[1].strip()
-        elif title and title.lower().startswith("fars | "):
+        if title and title.lower().startswith(("farsnews | ", "fars | ")):
             title = title.split("|", 1)[1].strip()
     if not image:
         image = meta_content(soup, "og:image", "twitter:image")
     if not author:
         user, _ = parse_article_url(canonical or url)
         author = user
-
+    dom_body = _article_dom_body(soup)
+    json_body = _text_parts(ld.get("articleBody"))
+    body_parts = json_body + hydration_parts + (_text_parts(dom_body) if dom_body else [])
+    body = _normalize_paragraphs(body_parts)
+    if not _body_is_complete(body, summary):
+        body = None
     article = Article(
         title=title.strip() if isinstance(title, str) and title.strip() else None,
         url=canonical or url,
         canonical_url=canonical,
         published_at=published,
-        date_published_raw=(ld or {}).get("datePublished") if ld else None,
+        date_published_raw=str(published_raw) if published_raw is not None else None,
         category=topics[0] if topics else None,
         author=author,
         image_url=image,
         summary=summary.strip() if isinstance(summary, str) and summary.strip() else None,
         language=language,
         topics=topics,
-        body="\n\n".join(body_parts) if body_parts else None,
+        body=body,
     )
     missing_of(article)
     return article
-
 
 def parse_sitemap_urls(xml: str) -> list[tuple[str, str | None]]:
     soup = BeautifulSoup(xml, "lxml-xml")
