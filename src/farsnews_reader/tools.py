@@ -90,6 +90,22 @@ class FarsNewsReader:
         page, limit = _page_limit(page, limit)
         _, html, _ = _fetch(self.http, HOMEPAGE, allow_browser=False)
         articles = articles_from_showcase(html)
+
+        # The homepage may return a shell or omit story cards in its initial
+        # response. Retry with a real browser, but keep the HTTP result usable
+        # when no local browser is installed or rendering fails.
+        if not articles:
+            try:
+                rendered_html = render_html(HOMEPAGE)
+            except FarsNewsError:
+                rendered_html = None
+            if rendered_html:
+                rendered_articles = articles_from_showcase(rendered_html)
+                if not rendered_articles:
+                    rendered_articles = articles_from_links(rendered_html)
+                if rendered_articles:
+                    articles = rendered_articles
+
         window, pagination = _slice(
             articles,
             page,
