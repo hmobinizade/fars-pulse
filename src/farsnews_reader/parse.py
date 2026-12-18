@@ -160,7 +160,7 @@ def article_body_is_complete(body: str | None, summary: str | None = None) -> bo
 
 
 def _article_dom_body(soup: BeautifulSoup) -> str | None:
-    """Extract article paragraphs from likely content roots, excluding page chrome."""
+    """Extract article paragraphs from semantic roots or a generic page body."""
     selectors = (
         "article [itemprop='articleBody']", "[itemprop='articleBody']",
         "article .article-body", "article .article-content", "article .content",
@@ -168,35 +168,47 @@ def _article_dom_body(soup: BeautifulSoup) -> str | None:
         ".news-content", ".news-body", ".story-body", "main article", "article",
         "main [class*='article']", "main [class*='content']",
     )
-    candidates = []
+    excluded = (
+        "nav, header, footer, aside, form, button, script, style, "
+        "figure figcaption, .caption, [class*='caption'], "
+        "[class*='advert'], [id*='advert'], [class*='related'], "
+        "[class*='recommend'], [class*='social'], [class*='share'], "
+        "[class*='comment'], [class*='breadcrumb'], [class*='tag'], "
+        "[class*='navigation'], [class*='menu'], [class*='sidebar']"
+    )
+
+    def extract(root: Any) -> str | None:
+        clone = BeautifulSoup(str(root), "lxml")
+        for bad in clone.select(excluded):
+            bad.decompose()
+        paragraphs: list[str] = []
+        for node in clone.select("p, h2, h3, blockquote, li"):
+            text = node.get_text(" ", strip=True)
+            if len(text) >= 35:
+                paragraphs.append(text)
+        return _normalize_paragraphs(paragraphs)
+
+    candidates: list[tuple[int, str]] = []
     seen_roots: set[int] = set()
     for selector in selectors:
         for root in soup.select(selector):
             if id(root) in seen_roots:
                 continue
             seen_roots.add(id(root))
-            clone = BeautifulSoup(str(root), "lxml")
-            for bad in clone.select(
-                "nav, header, footer, aside, form, button, script, style, "
-                "figure figcaption, .caption, [class*='caption'], "
-                "[class*='advert'], [id*='advert'], [class*='related'], "
-                "[class*='recommend'], [class*='social'], [class*='share'], "
-                "[class*='comment'], [class*='breadcrumb'], [class*='tag'], "
-                "[class*='navigation'], [class*='menu'], [class*='sidebar']"
-            ):
-                bad.decompose()
-            paragraphs = []
-            for node in clone.select("p, h2, h3, blockquote, li"):
-                text = node.get_text(" ", strip=True)
-                if len(text) >= 35:
-                    paragraphs.append(text)
-            body = _normalize_paragraphs(paragraphs)
+            body = extract(root)
             if body:
-                score = len(body) + 100 * body.count("\n\n")
+                score = len(body) + 100 * body.count("\\n\\n")
                 candidates.append((score, body))
-    if not candidates:
-        return None
-    return max(candidates, key=lambda item: item[0])[1]
+
+    if candidates:
+        return max(candidates, key=lambda item: item[0])[1]
+
+    # Some current Fars News article pages render the story as plain <p>
+    # elements under generic divs, without article/main tags or known classes.
+    # In that layout, use page-level paragraphs after excluding navigation,
+    # ads, related content, comments and other non-editorial regions.
+    fallback_root = soup.body or soup
+    return extract(fallback_root)
 
 
 def _hydration_article(hydration: Any) -> tuple[dict[str, Any] | None, list[str]]:
